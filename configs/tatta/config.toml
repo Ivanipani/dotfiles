@@ -4,3 +4,9 @@ addr = "https://openbao.doghouse.lan"
 [credentials.sops-age]
 from = "file:~/.config/tatta/age.agekey"
 env = "SOPS_AGE_KEY_FILE"
+
+[profiles.stick]
+secrets = [
+  "STICK_GAR_SA=gcp/gar-sa/key.json",
+  "STICK_GITHUB_TOKEN=github/edifice-readonly/token",
+]
