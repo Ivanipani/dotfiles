@@ -23,6 +23,5 @@ Granularity: delegate a whole unit of work, i.e. babysitting a process (deploy, 
 
 ## conveyor-belt
 
-- Submit to conveyor-belt (`cb submit`) only when you need CI build, publish or pin actions run through the homelab cluster.
-- Otherwise do not submit: work and test locally (`reek ci run`) and push only your own bookmarks.
-- Do not submit just to finish a task or to "land" work the user has not asked to ship.
+- Submit to conveyor-belt (`cb submit`) freely whenever you need CI build, publish, pin or reconcile workflows run through the homelab cluster. Do not ask first: every CB action goes to the user for approval, and they reject what they don't want.
+- For work that needs none of those workflows, test locally (`reek ci run`) and push only your own bookmarks.
