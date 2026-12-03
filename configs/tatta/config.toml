@@ -1,5 +1,6 @@
 [openbao]
 addr = "https://openbao.doghouse.lan"
+kube = { role = "admin", namespace = "openbao" }
 
 [credentials.sops-age]
 from = "file:~/.config/tatta/age.agekey"

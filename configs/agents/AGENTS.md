@@ -25,3 +25,9 @@ Granularity: delegate a whole unit of work, i.e. babysitting a process (deploy, 
 
 - Submit to conveyor-belt (`cb submit`) freely whenever you need CI build, publish, pin or reconcile workflows run through the homelab cluster. Do not ask first: every CB action goes to the user for approval, and they reject what they don't want.
 - For work that needs none of those workflows, test locally (`reek ci run`) and push only your own bookmarks.
+
+## Sharing endpoints from a remote rex session
+
+- When running in a remote rex session (check `rex whoami`) and the user should open something you started (web UI, API, dev server), you cannot forward it yourself: forwards are made from the user's local client, and the server host is usually not routable from their LAN.
+- Tell them the exact command to run locally, e.g. `rex -S <host> forward new -L <port>:localhost:<port>` (foreground; add `nohup ... &` to background it), with the host label and port filled in. Bind bare `-L` to loopback; only suggest `-L '*:<port>:...'` if they ask for LAN exposure, and warn if the service is unauthenticated.
+- Do not open firewall ports or add ad-hoc tunnels to work around this.
