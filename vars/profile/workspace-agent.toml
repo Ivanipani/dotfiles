@@ -1,0 +1,41 @@
+# Agent workspace VM: the boundary is enforced outside the guest, so the agent may run
+# the everyday toolchain freely. Select with DOT_PROFILE=workspace-agent.
+# Lists replace the default on merge, so this is the whole allowlist; it leaves out
+# `ansible` and `k3s kubectl` (useless on a VM) and `cb approve`.
+[agents]
+allowed_commands = [
+    ["jj"],
+    ["reek"],
+    ["cb", "submit"],
+    ["cb", "status"],
+    ["cb", "queue"],
+    ["cb", "explain"],
+    ["cb", "show"],
+    ["cb", "diff"],
+    ["cb", "retry"],
+    ["cb", "cancel"],
+    ["cb", "sync"],
+    ["kubectl", "get"],
+    ["kubectl", "describe"],
+    ["kubectl", "logs"],
+    ["kubectl", "top"],
+    ["kubectl", "auth"],
+    ["helm", "list"],
+    ["helm", "status"],
+    ["helm", "template"],
+    ["flux", "get"],
+    ["gh"],
+    ["tatta", "get"],
+    ["docker"],
+    ["cargo"],
+    ["uv"],
+    ["task"],
+    ["rex"],
+    ["rex-workspace"],
+    ["stick"],
+]
+
+[conveyor_belt]
+# The belt owns `main` of these; cb-guard stops a direct push from the VM too.
+repos = ["Ivanipani/edifice", "Ivanipani/edifice-deploy-configs"]
+context = "doghouse"

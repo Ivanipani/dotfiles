@@ -1,3 +1,5 @@
+import hashlib
+import os
 import shutil
 import subprocess
 
@@ -52,6 +54,75 @@ class Reload(Action):
         if self.config.is_file():
             e.hash = sha256_file(self.config)
         return e
+
+
+def crate_hash(crate):
+    """Digest of the files cargo builds from, so edits (and only edits) trigger a rebuild."""
+    files = [crate / "Cargo.toml", crate / "Cargo.lock", *sorted((crate / "src").rglob("*"))]
+    digest = hashlib.sha256()
+    for path in filter(lambda p: p.is_file(), files):
+        digest.update(str(path.relative_to(crate)).encode() + path.read_bytes())
+    return digest.hexdigest()
+
+
+class CargoInstall(Action):
+    """Build a crate and install it to <root>/bin whenever its sources change."""
+
+    kind = "build"
+
+    def __init__(self, crate, root):
+        self.crate = crate
+        self.root = root
+        self.binary = root / "bin" / crate.name
+
+    def key(self):
+        return f"build:{self.binary}"
+
+    def target(self):
+        return self.binary
+
+    def source(self):
+        return str(self.crate)
+
+    def describe(self):
+        return f"cargo install {self.crate} -> {self.binary}"
+
+    def check(self, ctx):
+        if not self.binary.is_file():
+            return Drift(Status.ABSENT)
+        entry = ctx.state.get(ctx.module, self.key())
+        if entry and entry.hash == crate_hash(self.crate):
+            return Drift(Status.OK)
+        return Drift(Status.STALE, "sources changed since last install")
+
+    def apply(self, ctx):
+        if ctx.dry_run:
+            return
+        cargo = shutil.which("cargo") or str(ctx.host.home / ".cargo/bin/cargo")
+        subprocess.run(
+            [cargo, "install", "--path", str(self.crate), "--root", str(self.root), "--locked", "--force"],
+            check=True,
+            # The crate's git+ssh dependencies need ssh's own config (the VM's IdentityAgent).
+            env={**os.environ, "CARGO_NET_GIT_FETCH_WITH_CLI": "true"},
+        )
+
+    def entry(self, ctx):
+        e = super().entry(ctx)
+        e.hash = crate_hash(self.crate)
+        return e
+
+
+class RexWorkspaceLinux(Module):
+    """rex-workspace on Linux, where `task deploy` never runs: build it from source."""
+
+    name = "rex-workspace"
+
+    def enabled(self, host):
+        return host.linux
+
+    def plan(self, host):
+        yield Dir(host.home / ".local" / "bin")
+        yield CargoInstall(host.repo / "src" / "rex-workspace", host.home / ".local")
 
 
 class Rex(Module):

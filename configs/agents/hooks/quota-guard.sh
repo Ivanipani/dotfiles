@@ -1,7 +1,7 @@
 #!/bin/sh
 # Usage: quota-guard.sh claude|codex
 # UserPromptSubmit / PostToolUse / Stop hook: once usage quota passes
-# AGENT_QUOTA_THRESHOLD percent (default 90), tell the agent to stop and write a
+# AGENT_QUOTA_THRESHOLD percent (default 98), tell the agent to stop and write a
 # handoff so another agent can resume. Stop is blocked until the handoff exists.
 set -eu
 

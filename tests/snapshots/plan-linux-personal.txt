@@ -24,6 +24,8 @@ nushell	render	render config.nu.j2 -> $HOME/.config/nushell/config.nu (symlink)
 nushell	render	render login.nu.j2 -> $HOME/.config/nushell/login.nu (symlink)
 nushell	symlink	ln -s $REPO/configs/nushell/env.nu $HOME/.config/nushell/env.nu
 nvim	symlink	ln -s $REPO/configs/nvim/config $HOME/.config/nvim
+rex-workspace	dir	mkdir -p $HOME/.local/bin
+rex-workspace	build	cargo install $REPO/src/rex-workspace -> $HOME/.local/bin/rex-workspace
 tools	dir	mkdir -p $HOME/.local/bin
 tools	symlink	ln -s $REPO/bin/dot $HOME/.local/bin/dot
 tools	symlink	ln -s $REPO/src/repo-sync/target/release/repo-sync $HOME/.local/bin/repo-sync
