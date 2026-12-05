@@ -24,6 +24,10 @@ REPO = session.default_repo()
 INSPECT = "Inspect"
 CHANGE = "Change"
 
+# `dot apply` exit status: 0 clean, 1 an entry failed, 3 only blocked entries remain.
+EXIT_FAILED = 1
+EXIT_BLOCKED = 3
+
 app = typer.Typer(
     name="dot",
     help="Code-first dotfiles engine. Modules describe state; the engine reconciles it.",
@@ -222,7 +226,11 @@ def apply(
     force: Force = False,
     all: ShowAll = False,
 ) -> None:
-    """Reconcile the machine with this repo."""
+    """Reconcile the machine with this repo.
+
+    Exit status: 0 clean, 1 an entry failed, 3 no failures but an entry was blocked
+    (needs --force).
+    """
     if session.is_workspace(REPO) and not (force or dry_run):
         err_console.print(
             f"[error]✖[/] {REPO} is a workspace, not the main checkout: applying would "
@@ -275,8 +283,10 @@ def apply(
     console.print(ui.result_bar(counts))
     if counts["blocked"]:
         console.print(ui.hint("blocked entries need --force; the originals are backed up"))
-    if counts["failed"] or counts["blocked"]:
-        raise typer.Exit(1)
+    if counts["failed"]:
+        raise typer.Exit(EXIT_FAILED)
+    if counts["blocked"]:
+        raise typer.Exit(EXIT_BLOCKED)
 
 
 @app.command(rich_help_panel=CHANGE)

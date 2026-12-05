@@ -201,3 +201,42 @@ def test_apply_from_workspace_without_force_is_refused(run, workspace_repo):
     # THEN it refuses with a usage error
     assert result.exit_code == 2
     assert "workspace" in result.output
+
+
+@pytest.fixture
+def force_outcomes(monkeypatch):
+    """Make `reconcile.apply` report the given results instead of touching disk."""
+    from dot import reconcile
+
+    def set_results(*results: str):
+        def fake(checked, ctx, hook=None):
+            return [reconcile.Outcome(c, r) for c, r in zip(checked, results, strict=False)]
+
+        monkeypatch.setattr(reconcile, "apply", fake)
+
+    return set_results
+
+
+def test_apply_exits_3_when_only_blocked_entries_remain(run, force_outcomes):
+    force_outcomes("blocked", "applied")
+    assert run("apply").exit_code == 3
+
+
+def test_apply_exits_1_when_an_entry_failed(run, force_outcomes):
+    force_outcomes("failed", "applied")
+    assert run("apply").exit_code == 1
+
+
+def test_apply_exits_1_when_entries_failed_and_blocked(run, force_outcomes):
+    force_outcomes("blocked", "failed")
+    assert run("apply").exit_code == 1
+
+
+def test_apply_exits_0_when_everything_applied(run, force_outcomes):
+    force_outcomes("applied", "unchanged")
+    assert run("apply").exit_code == 0
+
+
+def test_apply_hints_at_force_for_blocked_entries(run, force_outcomes):
+    force_outcomes("blocked")
+    assert "need" in run("apply").output and "--force" in run("apply").output
