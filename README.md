@@ -73,7 +73,7 @@ After the first `apply`, `dot` is on your `PATH` (`~/.local/bin/dot`)
 | `dot status [module]` | drift table for the whole machine; exits non-zero if anything drifted |
 | `dot diff [module]` | unified diff of what `apply` would change |
 | `dot plan [module]` | the raw action list a module produces |
-| `dot apply [module]` | reconcile; `-n` dry run, `-f` overwrite unmanaged/hand-edited files |
+| `dot apply [module]` | reconcile; `-n` dry run, `-f` overwrite unmanaged/hand-edited files. Exits 0 when clean, 1 if an entry failed, 3 if entries were only blocked (need `--force`) |
 | `dot install [module]` | install declared packages (slow, networked — deliberately separate from `apply`) |
 | `dot doctor [module]` | check the binaries each module declares in `requires`, and hold pinned ones to their version |
 | `dot adopt <path> <module>` | move an existing file into the repo and link it back |
