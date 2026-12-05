@@ -1,7 +1,4 @@
-from dot import Dir, Module, Symlink, brew, cargo, github
-
-TILT = "v0.37.7"
-JJUI = "v0.10.9"
+from dot import Dir, Module, Symlink, brew, cargo
 
 
 class Tools(Module):
@@ -21,37 +18,13 @@ class Tools(Module):
     )
 
     def packages(self, host):
-        if host.macos:
-            yield brew("starship")
-            yield brew("fzf")
-            yield brew("atuin")
-            yield brew("just")
-            yield brew("direnv")
-            yield brew("tilt")
-            yield brew("jjui")
-        else:
-            yield cargo("starship", locked=True)
-            yield cargo("just")
-            yield cargo("direnv")
-            # Neither Tilt nor jjui uses the triple arch token; jjui wants
-            # the Go spelling, Tilt a mix of the two.
-            goarch = "arm64" if host.arch in ("arm64", "aarch64") else "amd64"
-            arch = "arm64" if goarch == "arm64" else "x86_64"
-            yield github(
-                "tilt-dev/tilt",
-                TILT,
-                f"tilt.{{version}}.linux.{arch}.tar.gz",
-                host=host,
-                bin="tilt",
-            )
-            # jjui ships a zip whose only member carries the version and arch.
-            yield github(
-                "idursun/jjui",
-                JJUI,
-                f"jjui-{{version}}-linux-{goarch}.zip",
-                host=host,
-                member=f"jjui-{JJUI.lstrip('v')}-linux-{goarch}",
-            )
+        yield brew("starship")
+        yield brew("fzf")
+        yield brew("atuin")
+        yield brew("just")
+        yield brew("direnv")
+        yield brew("tilt")
+        yield brew("jjui")
         yield cargo("ripgrep", bin="rg")
         yield cargo("fd-find", bin="fd")
 

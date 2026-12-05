@@ -1,4 +1,4 @@
-from dot import Dir, Module, Render, Symlink, brew, cargo
+from dot import Dir, Module, Render, Symlink, brew
 
 SUBDIRS = ("scripts", "lib", "plugins", "autoload")
 
@@ -8,7 +8,7 @@ class Nushell(Module):
     requires = ("nu",)
 
     def packages(self, host):
-        yield brew("nushell", bin="nu") if host.macos else cargo("nu", locked=True)
+        yield brew("nushell", bin="nu")
 
     def config_homes(self, host):
         """Every directory nu might pick as its config home.

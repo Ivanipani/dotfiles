@@ -109,6 +109,12 @@ def facts() -> None:
     console.print(ui.facts_view(ctx.host, enabled, disabled))
 
 
+def _packages(mod, host):
+    """What dot installs for a module: macOS only. On Linux the edifice dev-env component
+    installs the same tools system-wide, so dot only checks `requires` there."""
+    return mod.packages(host) if host.macos else ()
+
+
 @app.command(rich_help_panel=INSPECT)
 def doctor(modules: Modules = None) -> None:
     """Check the binaries each module declares, and hold pinned ones to their version."""
@@ -119,7 +125,7 @@ def doctor(modules: Modules = None) -> None:
     pins = {
         pkg.provides: pkg.version
         for mod in enabled
-        for pkg in mod.packages(ctx.host)
+        for pkg in _packages(mod, ctx.host)
         if pkg.version
     }
     rows: list[tuple[str, str, str | None, str | None, str | None]] = []
@@ -294,7 +300,7 @@ def install(
         (mod.name, pkg)
         for mod in _select(mods, modules)
         if mod.enabled(ctx.host)
-        for pkg in mod.packages(ctx.host)
+        for pkg in _packages(mod, ctx.host)
         if force or not pkg.installed()
     ]
     console.print(ui.banner(ctx.host, "install"))

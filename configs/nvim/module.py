@@ -11,7 +11,7 @@ class Nvim(Module):
         # Straight from the release: brew has no versioned neovim formula and
         # apt's is always old. The tarball is a whole prefix, hence `tree`.
         arch = "arm64" if host.arch in ("arm64", "aarch64") else "x86_64"
-        slug = f"{'macos' if host.macos else 'linux'}-{arch}"
+        slug = f"macos-{arch}"
         yield github(
             "neovim/neovim",
             NVIM,
@@ -28,8 +28,7 @@ class Nvim(Module):
         yield cargo("stylua")
         yield brew("helm-ls", bin="helm_ls")
         yield brew("yaml-language-server")
-        if host.macos:
-            yield brew("lua-language-server")
+        yield brew("lua-language-server")
         yield cargo("nufmt", git="https://github.com/nushell/nufmt")
 
     def plan(self, host):

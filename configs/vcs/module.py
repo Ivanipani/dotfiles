@@ -1,4 +1,4 @@
-from dot import Dir, Module, Render, Symlink, apt, brew, cargo
+from dot import Dir, Module, Render, Symlink, brew, cargo
 
 
 class Vcs(Module):
@@ -6,14 +6,9 @@ class Vcs(Module):
     requires = ("git", "jj", "difft")
 
     def packages(self, host):
-        if host.macos:
-            yield brew("difftastic", bin="difft")
-            yield brew("jj")
-            yield brew("lazygit")
-        else:
-            yield cargo("difftastic", locked=True, bin="difft")
-            yield cargo("jj-cli", locked=True, bin="jj")
-            yield apt("lazygit")
+        yield brew("difftastic", bin="difft")
+        yield brew("jj")
+        yield brew("lazygit")
         yield cargo("lazyjj", locked=True)
 
     def plan(self, host):
