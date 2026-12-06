@@ -1,9 +1,26 @@
+from pathlib import Path
+
 from dot import Dir, Module, Render, Symlink
 
 
-def shared_links(module, root, instructions):
+def instructions_link(module, host, dst):
+    """The global AGENTS.md, followed by the machine context file when this host has one.
+
+    Rendered rather than linked in that case: Codex has no @imports.
+    """
+    context = Path(host.var("agents.machine_context", ""))
+    if context.is_file():
+        return Render(
+            module.path("templates/instructions.md.j2"),
+            dst,
+            extra={"machine_context": context.read_text()},
+        )
+    return Symlink(module.path("AGENTS.md"), dst)
+
+
+def shared_links(module, host, root, instructions):
     yield Dir(root)
-    yield Symlink(module.path("AGENTS.md"), root / instructions)
+    yield instructions_link(module, host, root / instructions)
     yield Symlink(module.path("hooks"), root / "hooks")
 
 
@@ -13,7 +30,7 @@ class Claude(Module):
 
     def plan(self, host):
         root = host.home / ".claude"
-        yield from shared_links(self, root, "CLAUDE.md")
+        yield from shared_links(self, host, root, "CLAUDE.md")
         yield Symlink(self.path("skills"), root / "skills")
         yield Symlink(self.path("agents"), root / "agents")
         # Symlinked so edits from the ccstatusline TUI land in the repo.
@@ -37,7 +54,7 @@ class Codex(Module):
 
     def plan(self, host):
         root = host.home / ".codex"
-        yield from shared_links(self, root, "AGENTS.md")
+        yield from shared_links(self, host, root, "AGENTS.md")
         yield Dir(host.home / ".agents")
         yield Symlink(self.path("skills"), host.home / ".agents" / "skills")
         yield Render(

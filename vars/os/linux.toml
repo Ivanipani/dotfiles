@@ -28,3 +28,7 @@ path = [
     "$HOME/.cargo/bin",
     "$HOME/.bun/bin",
 ]
+
+[agents]
+# Written by the workspace VM's provisioning; appended to the global agent instructions when present.
+machine_context = "/etc/workspace/AGENTS.md"

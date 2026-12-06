@@ -491,3 +491,75 @@ def test_dot_apply_hook_blocks_stop_in_the_main_checkout(repo, tmp_path):
 def test_dot_apply_hook_is_silent_in_a_workspace(repo, tmp_path):
     result = _run_dot_apply_hook(repo, tmp_path, workspace=True)
     assert result.stdout == ""
+
+
+# --- machine context / workspace-agent profile ------------------------------
+
+
+def _apply_agents(host, modules, tmp_path):
+    from conftest import make_ctx
+
+    selected = [m for m in modules if m.name in {"claude", "codex"}]
+    ctx = make_ctx(host.repo, host, selected, tmp_path / "run")
+    reconcile.apply(reconcile.check(reconcile.build(selected, host), ctx), ctx)
+
+
+def _with_machine_context(host, path):
+    import dataclasses
+
+    return dataclasses.replace(host, vars={**host.vars, "agents": {**host.vars["agents"], "machine_context": str(path)}})
+
+
+@pytest.mark.parametrize("path", [".claude/CLAUDE.md", ".codex/AGENTS.md"])
+def test_instructions_append_the_machine_context_when_the_file_exists(host, modules, tmp_path, path):
+    # GIVEN a machine context file WHEN the agent modules are applied
+    context = tmp_path / "machine.md"
+    context.write_text("# This machine\negress: closed\n")
+    _apply_agents(_with_machine_context(host, context), modules, tmp_path)
+    # THEN the instructions are the global AGENTS.md followed by that file
+    text = (host.home / path).read_text()
+    assert text.startswith((host.repo / "configs/agents/AGENTS.md").read_text())
+    assert text.endswith("# This machine\negress: closed\n")
+
+
+def test_instructions_stay_symlinks_when_the_machine_context_file_is_missing(host, modules, tmp_path):
+    # GIVEN a machine context path that does not exist WHEN applied
+    _apply_agents(_with_machine_context(host, tmp_path / "absent.md"), modules, tmp_path)
+    # THEN both instruction files still link to the global AGENTS.md
+    for path in (".claude/CLAUDE.md", ".codex/AGENTS.md"):
+        assert (host.home / path).resolve() == host.repo / "configs/agents/AGENTS.md"
+
+
+def test_linux_vars_point_the_machine_context_at_etc_workspace(repo, tmp_path):
+    from conftest import make_host
+
+    host = make_host(repo, tmp_path / "home", os_name="linux")
+    assert host.var("agents.machine_context") == "/etc/workspace/AGENTS.md"
+
+
+def _allowed(settings):
+    return set(settings["permissions"]["allow"])
+
+
+def _agent_vm_settings(repo, tmp_path, modules):
+    from conftest import make_host
+
+    host = make_host(repo, tmp_path / "home", os_name="linux", profile="workspace-agent")
+    _apply_agents(host, modules, tmp_path)
+    return json.loads((host.home / ".claude/settings.json").read_text())
+
+
+@pytest.mark.parametrize("rule", ["Bash(jj *)", "Bash(cb submit *)", "Bash(kubectl get *)", "Bash(gh *)", "Bash(tatta get *)"])
+def test_workspace_agent_profile_allows_the_agent_toolchain(repo, tmp_path, modules, rule):
+    assert rule in _allowed(_agent_vm_settings(repo, tmp_path, modules))
+
+
+@pytest.mark.parametrize("rule", ["Bash(ansible *)", "Bash(k3s kubectl *)", "Bash(cb approve *)", "Bash(cb *)"])
+def test_workspace_agent_profile_does_not_allow(repo, tmp_path, modules, rule):
+    assert rule not in _allowed(_agent_vm_settings(repo, tmp_path, modules))
+
+
+def test_personal_profile_still_allows_ansible(host, modules, tmp_path):
+    _apply_agents(host, modules, tmp_path)
+    settings = json.loads((host.home / ".claude/settings.json").read_text())
+    assert "Bash(ansible *)" in _allowed(settings)
