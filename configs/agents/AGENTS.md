@@ -24,6 +24,8 @@ Granularity: delegate a whole unit of work, i.e. babysitting a process (deploy, 
 ## conveyor-belt
 
 - Submit to conveyor-belt (`cb submit`) freely whenever you need CI build, publish, pin or reconcile workflows run through the homelab cluster. Do not ask first: every CB action goes to the user for approval, and they reject what they don't want.
+- Make every submission legible: set a meaningful `--name` (short, unique, kebab-case), `--title` (what changes), `--description` (markdown: what and why, plus how it was verified), and `--label k=v` metadata (e.g. `repo=`, `kind=feature|fix|chore`, `agent=<set>`). A `cb-submit-guard` hook denies a `cb submit` missing any of these (`-f` and `--dry-run` exempt).
+- Declare relationships: `--depends-on` for requests that must succeed first, `--follows-up` for work continuing an earlier request, `--relates` for anything else connected. Look them up (`cb status`) rather than skipping them. Set `--priority` when it is not medium.
 - For work that needs none of those workflows, test locally (`reek ci run`) and push only your own bookmarks.
 
 ## Sharing endpoints from a remote rex session

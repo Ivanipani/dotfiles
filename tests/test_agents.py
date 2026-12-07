@@ -563,3 +563,43 @@ def test_personal_profile_still_allows_ansible(host, modules, tmp_path):
     _apply_agents(host, modules, tmp_path)
     settings = json.loads((host.home / ".claude/settings.json").read_text())
     assert "Bash(ansible *)" in _allowed(settings)
+
+
+def _run_cb_submit_guard(repo, command):
+    result = subprocess.run(
+        [str(repo / "configs/agents/hooks/cb-submit-guard.sh")],
+        input=json.dumps({"tool_input": {"command": command}}),
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    return result.stdout
+
+
+_FULL = "cb submit --land --name fix-x --title 'Fix x' --description 'why' --label kind=fix"
+
+
+def test_cb_submit_guard_allows_a_fully_described_submit(repo):
+    # GIVEN name, title, description and label WHEN an agent submits THEN it passes
+    assert _run_cb_submit_guard(repo, _FULL) == ""
+
+
+@pytest.mark.parametrize("flag", ["--name", "--title", "--description", "--label"])
+def test_cb_submit_guard_denies_a_submit_missing_one_field(repo, flag):
+    # GIVEN a submit lacking one field WHEN an agent runs it THEN it is denied naming that field
+    command = _FULL.replace(f"{flag} ", "--other ", 1)
+    out = json.loads(_run_cb_submit_guard(repo, command))["hookSpecificOutput"]
+    assert out["permissionDecision"] == "deny"
+    assert f"missing: {flag}." in out["permissionDecisionReason"].replace("`cb submit` is ", "")
+
+
+@pytest.mark.parametrize("command", ["cb submit --land --dry-run", "cb submit -f req.yaml"])
+def test_cb_submit_guard_allows_dry_run_and_file_submits(repo, command):
+    # GIVEN a dry run or a file request WHEN an agent submits THEN it passes
+    assert _run_cb_submit_guard(repo, command) == ""
+
+
+@pytest.mark.parametrize("command", ["cb status req-1 --wait", "echo cb submit"])
+def test_cb_submit_guard_ignores_commands_that_do_not_submit(repo, command):
+    # GIVEN a command that is not a submit WHEN the hook sees it THEN it passes
+    assert _run_cb_submit_guard(repo, command) == ""
