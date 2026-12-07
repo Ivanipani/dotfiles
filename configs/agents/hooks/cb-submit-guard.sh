@@ -25,6 +25,6 @@ jq -n --arg missing "$missing" '{
   hookSpecificOutput: {
     hookEventName: "PreToolUse",
     permissionDecision: "deny",
-    permissionDecisionReason: ("`cb submit` is missing:" + $missing + ". Every submission needs a meaningful --name (short, unique, kebab-case), --title (what changes, for the reviewer), --description (markdown: what and why), and at least one --label k=v (e.g. repo=, kind=, agent=<set>). Also link related requests with --depends-on / --follows-up / --relates when any exist, and set --priority when it is not medium. See AGENTS.md.")
+    permissionDecisionReason: ("`cb submit` is missing:" + $missing + ". Add them, and link related requests; see the conveyor-belt section of your instructions.")
   }
 }'

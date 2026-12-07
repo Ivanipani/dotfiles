@@ -44,6 +44,6 @@ jq -n --arg repo "$repo" '{
   hookSpecificOutput: {
     hookEventName: "PreToolUse",
     permissionDecision: "deny",
-    permissionDecisionReason: ("conveyor-belt owns `main` of " + $repo + "; agents do not push it. Submit the change instead: `cb submit --land` (add `-r <revset>` for a revision other than `@-`), then `cb status <request> --wait`. Push other bookmarks by name (`jj git push -b <bookmark>` or `--named <name>=<change>`). See the `conveyor-belt` skill. If the belt is down, tell the user; pushing `main` by hand is theirs to do.")
+    permissionDecisionReason: ("conveyor-belt owns `main` of " + $repo + "; do not push it. Land with `cb submit --land` instead (see the conveyor-belt section of your instructions).")
   }
 }'
