@@ -554,7 +554,7 @@ def test_workspace_agent_profile_allows_the_agent_toolchain(repo, tmp_path, modu
     assert rule in _allowed(_agent_vm_settings(repo, tmp_path, modules))
 
 
-@pytest.mark.parametrize("rule", ["Bash(ansible *)", "Bash(k3s kubectl *)", "Bash(cb approve *)", "Bash(cb *)"])
+@pytest.mark.parametrize("rule", ["Bash(ansible *)", "Bash(k3s kubectl *)", "Bash(cb approve *)", "Bash(cb *)", "Bash(rex-workspace *)"])
 def test_workspace_agent_profile_does_not_allow(repo, tmp_path, modules, rule):
     assert rule not in _allowed(_agent_vm_settings(repo, tmp_path, modules))
 

@@ -1,7 +1,8 @@
 # Agent workspace VM: the boundary is enforced outside the guest, so the agent may run
 # the everyday toolchain freely. Select with DOT_PROFILE=workspace-agent.
 # Lists replace the default on merge, so this is the whole allowlist; it leaves out
-# `ansible` and `k3s kubectl` (useless on a VM) and `cb approve`.
+# `ansible` and `k3s kubectl` (useless on a VM), `cb approve`, and `rex-workspace`: the VM is
+# itself a single-workspace set, so agents never manage sets there.
 [agents]
 allowed_commands = [
     ["jj"],
@@ -31,7 +32,6 @@ allowed_commands = [
     ["uv"],
     ["task"],
     ["rex"],
-    ["rex-workspace"],
     ["stick"],
 ]
 
