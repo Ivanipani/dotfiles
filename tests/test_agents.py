@@ -152,6 +152,91 @@ def test_cb_guard_matches_an_https_origin(repo, tmp_path):
     assert json.loads(stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
 
 
+def _run_reek_guard(repo, tmp_path, command, config="reekcfg/reek.toml", cwd=".", env=None):
+    """GIVEN a project holding `config`; WHEN the hook sees `command` run from `cwd`."""
+    if config is not None:
+        (tmp_path / config).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / config).touch()
+    (tmp_path / cwd).mkdir(parents=True, exist_ok=True)
+    environ = {k: v for k, v in os.environ.items() if k != "REEK_CONTAINER"}
+    return subprocess.run(
+        [str(repo / "configs/agents/hooks/reek-guard.sh")],
+        input=json.dumps({"cwd": str(tmp_path / cwd), "tool_input": {"command": command}}),
+        text=True,
+        capture_output=True,
+        check=True,
+        env={**environ, **(env or {})},
+    ).stdout
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "pants test ::",
+        "./pants lint ::",
+        "cargo test -p reek",
+        "pytest tests/",
+        "python3 -m pytest tests/",
+        "uv run pytest",
+        "docker build -t app .",
+        "make build",
+        "RUST_LOG=debug cargo build",
+        "cd src && cargo check",
+        "reek lint && cargo clippy",
+        "jj status\ncargo fmt",
+    ],
+)
+def test_reek_guard_denies_a_host_build_tool_in_a_reek_project(repo, tmp_path, command):
+    # GIVEN a reek project WHEN an agent runs a build tool on the host THEN it is denied
+    stdout = _run_reek_guard(repo, tmp_path, command)
+    assert json.loads(stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "reek test src/::",
+        "reek pants check ::",
+        "reek session shell -- cargo test",
+        "jj diff",
+        "docker ps",
+        "echo cargo test",
+        "rg cargo Cargo.toml",
+    ],
+)
+def test_reek_guard_allows_reek_and_non_build_commands(repo, tmp_path, command):
+    # GIVEN a reek project WHEN an agent runs reek or a non-build command THEN it passes
+    assert _run_reek_guard(repo, tmp_path, command) == ""
+
+
+def test_reek_guard_names_the_denied_tool_in_its_reason(repo, tmp_path):
+    # GIVEN a reek project WHEN a build tool is denied THEN the reason names that tool
+    stdout = _run_reek_guard(repo, tmp_path, "FOO=1 cargo test")
+    reason = json.loads(stdout)["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "`cargo`" in reason
+
+
+def test_reek_guard_allows_a_build_tool_prefixed_with_the_approval_marker(repo, tmp_path):
+    # GIVEN a reek project WHEN the command carries REEK_DIRECT=1 THEN it passes
+    assert _run_reek_guard(repo, tmp_path, "REEK_DIRECT=1 cargo test") == ""
+
+
+def test_reek_guard_allows_build_tools_outside_a_reek_project(repo, tmp_path):
+    # GIVEN a project without reek.toml WHEN an agent runs a build tool THEN it passes
+    assert _run_reek_guard(repo, tmp_path, "cargo test", config=None) == ""
+
+
+def test_reek_guard_finds_a_root_reek_toml_from_a_subdirectory(repo, tmp_path):
+    # GIVEN reek.toml at the project root WHEN a build tool runs in a subdirectory THEN it is denied
+    stdout = _run_reek_guard(repo, tmp_path, "cargo test", config="reek.toml", cwd="src/lib")
+    assert json.loads(stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_reek_guard_allows_build_tools_inside_the_reek_runtime_container(repo, tmp_path):
+    # GIVEN the reek runtime container WHEN a build tool runs THEN it passes
+    assert _run_reek_guard(repo, tmp_path, "cargo test", env={"REEK_CONTAINER": "1"}) == ""
+
+
 def test_stop_does_not_loop(repo):
     result = subprocess.run(
         [str(repo / "configs/agents/hooks/jj-commit.sh")],

@@ -130,6 +130,8 @@ file(
 
 ### Pants Commands
 
+In a reek project (`reek.toml` at the root or in `reekcfg/`), run these through reek: `reek build <target>` to package, `reek pants run <target>` to run. Using `pants` or the `pex` CLI on the host there needs the user's approval first.
+
 ```bash
 # Build the PEX artifact
 pants package pantry/services/api-gateway-svc:gatewaysvc

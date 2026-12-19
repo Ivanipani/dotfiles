@@ -21,6 +21,12 @@ Granularity: delegate a whole unit of work, i.e. babysitting a process (deploy, 
 - Always set the model explicitly. Never use opus/fable for a subagent unless the task is design, root-causing a hard bug, or review.
 - Subagents start cold: give them the plan, paths, and success condition, and ask for a brief report.
 
+## reek
+
+- reek is the entrypoint to all shared build infrastructure. In a reek project (`reek.toml` at the root or in `reekcfg/`), run every development action through it: `reek test|build|lint|fmt|publish <targets>`, `reek ci run`, `reek pants <goal>` for other Pants goals, `reek tilt`, `reek kube`, `reek cluster`. Check `reek <command> --help` before concluding reek cannot do something.
+- Do not run build processes outside the reek/Pants sandbox (`pants`, `cargo`, `pytest`, `uv`, `pip`, `go`, `npm`, `make`, `docker build`, linters and formatters on the host) on your own. If reek does not cover the task, stop and ask the user first, saying what you want to run and why reek falls short. A `reek-guard` hook denies these commands; only after the user approves, rerun with a `REEK_DIRECT=1` prefix. Approval covers that command, not later ones.
+- Pass this rule on when briefing subagents.
+
 ## conveyor-belt
 
 - Conveyor-belt owns `main` of enrolled repos (`~/.config/conveyor-belt/repos`); never push `main`. Land with `cb submit --land` (add `-r <revset>` for a revision other than `@-`), then `cb status <request> --wait`. Push other bookmarks by name (`jj git push -b <bookmark>` or `--named <name>=<change>`). If the belt is down, tell the user; pushing `main` by hand is theirs to do. A `cb-guard` hook denies such pushes.

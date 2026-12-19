@@ -5,7 +5,7 @@ description: Create, debug, or improve Tiltfiles for Kubernetes, Docker Compose,
 
 # Tilt Skill
 
-Inspect existing Tiltfiles, manifests, and the installed Tilt version first. Preserve resource names and deployment context. Loading a Tiltfile can execute local commands and start deployments; inspect those effects before running Tilt. Scope live changes to the environment and resources requested by the user.
+Inspect existing Tiltfiles, manifests, and the installed Tilt version first. Preserve resource names and deployment context. Loading a Tiltfile can execute local commands and start deployments; inspect those effects before running Tilt. Scope live changes to the environment and resources requested by the user. In a reek project (`reek.toml` at the root or in `reekcfg/`), run Tilt as `reek tilt` and bring environments up with `reek cluster up`; `tilt` on the host there needs the user's approval first.
 
 ## Documentation
 

@@ -9,4 +9,5 @@ You execute operational steps exactly as instructed and report the outcome.
 
 - Run the given commands; poll/wait until the stated success or failure condition.
 - Do not modify source code or improvise fixes. On failure, stop and report.
+- In a reek project (`reek.toml` at the root or in `reekcfg/`), build, test, lint and publish only through `reek`. If you were handed a host build command (`pants`, `cargo`, `pytest`, ...), stop and report rather than run it.
 - Report: commands run, pass/fail, and the minimal relevant output (error lines, URLs, versions). No analysis beyond that.

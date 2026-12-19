@@ -5,7 +5,7 @@ description: Configure Pants builds and BUILD targets, edit pants.toml, and run 
 
 # Pantsbuild Skill
 
-Read `pants.toml` and nearby BUILD files first. Preserve the pinned Pants version and enabled backends. Use the project's Pants launcher and scope goals to affected targets; check installed help for version-specific target fields. Review generated BUILD or lockfile changes before finishing.
+Read `pants.toml` and nearby BUILD files first. Preserve the pinned Pants version and enabled backends. In a reek project (`reek.toml` at the root or in `reekcfg/`), run goals through reek, never `pants` on the host: `reek test|build|lint|fmt|publish <targets>`, or `reek pants <goal> <targets>` for any other goal; read the `pants` commands in this skill that way. Running Pants outside reek needs the user's approval first. Elsewhere use the project's Pants launcher. Scope goals to affected targets; check installed help for version-specific target fields. Review generated BUILD or lockfile changes before finishing.
 
 ## Documentation
 

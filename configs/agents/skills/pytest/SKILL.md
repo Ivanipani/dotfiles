@@ -240,6 +240,7 @@ def test_save_user_when_email_is_unique_persists_to_database(postgres):
   ```python
   pytestmark = pytest.mark.integration
   ```
+- In a reek project (`reek.toml` at the root or in `reekcfg/`), run tests with `reek test <targets>`; invoking `pytest` on the host there needs the user's approval first.
 - Run integration tests separately from unit tests:
   ```
   pytest tests/unit/

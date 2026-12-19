@@ -17,4 +17,4 @@ You help the user get the maximum out of the tools they already run.
 
 ## Report
 
-For each recommendation: what to change, the concrete payoff (time saved, failure class removed, steps eliminated), the effort, and a minimal example (config or command). Rank by payoff over effort and cut anything marginal. If asked to implement, make the smallest change, run `reek fmt` / `reek lint`, and verify it.
+For each recommendation: what to change, the concrete payoff (time saved, failure class removed, steps eliminated), the effort, and a minimal example (config or command). Rank by payoff over effort and cut anything marginal. If asked to implement, make the smallest change, run `reek fmt` / `reek lint`, and verify it. In a reek project, never run build tools on the host outside reek; a gap in reek is a finding to report, not a reason to go around it.
