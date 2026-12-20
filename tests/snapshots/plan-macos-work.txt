@@ -35,6 +35,8 @@ rex	symlink	ln -s $REPO/configs/rex/init.lua $HOME/.config/rex/init.lua
 rex	reload	reload Rex config $HOME/.config/rex/init.lua
 rex	dir	mkdir -p $HOME/.local/bin
 rex	symlink	ln -s $REPO/src/rex-workspace/target/release/rex-workspace $HOME/.local/bin/rex-workspace
+tatta	dir	mkdir -p $HOME/.config/tatta
+tatta	symlink	ln -s $REPO/configs/tatta/config.toml $HOME/.config/tatta/config.toml
 term	dir	mkdir -p $HOME/.config/wezterm
 term	dir	mkdir -p $HOME/.config/ghostty
 term	render	render wezterm.lua.j2 -> $HOME/.config/wezterm/wezterm.lua (symlink)
@@ -44,7 +46,9 @@ tools	symlink	ln -s $REPO/bin/dot $HOME/.local/bin/dot
 tools	symlink	ln -s $REPO/src/repo-sync/target/release/repo-sync $HOME/.local/bin/repo-sync
 vcs	dir	mkdir -p $HOME/.config/jj
 vcs	dir	mkdir -p $HOME/.config/jjui
+vcs	dir	mkdir -p $HOME/.config/jj/conf.d
 vcs	render	render jj-config.toml.j2 -> $HOME/.config/jj/config.toml (symlink)
+vcs	symlink	ln -s $REPO/configs/vcs/jj/flight.toml $HOME/.config/jj/conf.d/flight.toml
 vcs	symlink	ln -s $REPO/configs/vcs/jj/jjui-config.toml $HOME/.config/jjui/config.toml
 vcs	render	render gitconfig.j2 -> $HOME/.gitconfig (symlink)
 vcs	symlink	ln -s $REPO/configs/vcs/git/gitignore_global $HOME/.gitignore_global
@@ -84,7 +88,7 @@ zsh	symlink	ln -s $REPO/configs/zsh/plugins $HOME/.config/zsh/plugins
 zsh	dir	mkdir -p $HOME/.config/zsh/p10k
 zsh	symlink	ln -s $REPO/configs/zsh/p10k.zsh $HOME/.config/zsh/p10k/p10k.zsh
 zsh	dir	mkdir -p $HOME/.config/atuin
-zsh	symlink	ln -s $REPO/configs/zsh/atuin.toml $HOME/.config/atuin/config.toml
+zsh	render	render atuin.toml.j2 -> $HOME/.config/atuin/config.toml (symlink)
 zsh	symlink	ln -s $REPO/configs/zsh/starship.toml $HOME/.config/starship.toml
 zsh	dir	mkdir -p $HOME/scripts
 zsh	symlink	ln -s $REPO/configs/zsh/scripts/retry $HOME/scripts/retry

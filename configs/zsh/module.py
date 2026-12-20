@@ -32,7 +32,9 @@ class Zsh(Module):
         yield Symlink(self.path("p10k.zsh"), zdir / "p10k" / "p10k.zsh")
 
         yield Dir(host.xdg_config / "atuin")
-        yield Symlink(self.path("atuin.toml"), host.xdg_config / "atuin" / "config.toml")
+        yield Render(
+            self.path("templates/atuin.toml.j2"), host.xdg_config / "atuin" / "config.toml"
+        )
         yield Symlink(self.path("starship.toml"), host.xdg_config / "starship.toml")
 
         yield Dir(host.home / "scripts")

@@ -39,3 +39,15 @@ allowed_commands = [
 # The belt owns `main` of these; cb-guard stops a direct push from the VM too.
 repos = ["Ivanipani/edifice", "Ivanipani/edifice-deploy-configs"]
 context = "doghouse"
+
+[user]
+# Name/email derive from the VM user and hostname, matching JJ_USER/JJ_EMAIL.
+workspace_identity = true
+
+[tatta]
+# On workspace VMs provisioning (workspace-env agent-clis/admin) owns
+# ~/.config/tatta/config.toml.
+manage = false
+
+[atuin]
+sync = false

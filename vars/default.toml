@@ -10,6 +10,16 @@ gcloud_sdk = ""
 [user]
 name = "Ivan Perdomo"
 email = "iperdomo2016@gmail.com"
+# Workspace VMs: identity is `<user> (<hostname>)`, matching provisioning.
+workspace_identity = false
+
+[tatta]
+# Manage ~/.config/tatta/config.toml from this repo.
+manage = true
+
+[atuin]
+# Atuin history sync (`auto_sync`).
+sync = true
 
 [editor]
 command = "nvim"
