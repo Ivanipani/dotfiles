@@ -1,5 +1,11 @@
+# `tatta auth login` starts a Keycloak SSO session; OpenBao logs in with its ID token.
+[sso]
+issuer = "https://keycloak.doghouse.lan/realms/homelab"
+client_id = "tatta"
+
 [openbao]
 addr = "https://openbao.doghouse.lan"
+jwt = { mount = "jwt", role = "admin" }
 kube = { role = "admin", namespace = "openbao" }
 
 [credentials.sops-age]
