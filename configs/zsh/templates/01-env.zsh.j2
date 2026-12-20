@@ -19,6 +19,8 @@ export CB_CONTEXT="{{ v.conveyor_belt.context }}"
 {% if v.conveyor_belt.namespace %}
 export CB_NAMESPACE="{{ v.conveyor_belt.namespace }}"
 {% endif %}
+# OpenBao's private CA, linked by the tatta module.
+[ -f "$HOME/.config/tatta/ca.pem" ] && export BAO_CACERT="$HOME/.config/tatta/ca.pem"
 
 # Nix (Determinate). /etc/zshrc adds these, but a PATH built with
 # path_mode = "replace" is rebuilt from scratch afterwards and drops them.

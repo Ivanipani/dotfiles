@@ -47,3 +47,14 @@ def test_every_repo_module_plans_something_or_installs_something(modules, host):
         if not m.enabled(host):
             continue
         assert list(m.plan(host)) or list(m.packages(host)), f"{m.name} does nothing"
+
+
+def test_tatta_plan_when_planned_links_the_openbao_ca_into_its_config_dir(modules, host):
+    # GIVEN the tatta module
+    tatta = next(m for m in modules if m.name == "tatta")
+
+    # WHEN it is planned
+    targets = [str(getattr(entry, "dst", "")) for entry in tatta.plan(host)]
+
+    # THEN the CA lands where the shell env points BAO_CACERT
+    assert str(host.xdg_config / "tatta" / "ca.pem") in targets

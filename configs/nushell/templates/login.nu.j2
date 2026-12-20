@@ -51,6 +51,9 @@ $env.CB_CONTEXT = "{{ v.conveyor_belt.context }}"
 {% if v.conveyor_belt.namespace %}
 $env.CB_NAMESPACE = "{{ v.conveyor_belt.namespace }}"
 {% endif %}
+# OpenBao's private CA, linked by the tatta module.
+let bao_ca = ($env.HOME | path join ".config/tatta/ca.pem")
+if ($bao_ca | path exists) { $env.BAO_CACERT = $bao_ca }
 
 # Nix (Determinate). The installer only writes zsh/bash/fish integration, so
 # nushell needs the equivalent of profile.d/nix-daemon.sh by hand. Self-guarding,
