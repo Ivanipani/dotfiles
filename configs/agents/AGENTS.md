@@ -35,6 +35,13 @@ Granularity: delegate a whole unit of work, i.e. babysitting a process (deploy, 
 - Declare relationships: `--depends-on` for requests that must succeed first, `--follows-up` for work continuing an earlier request, `--relates` for anything else connected. Look them up (`cb status`) rather than skipping them. Set `--priority` when it is not medium.
 - For work that needs none of those workflows, test locally (`reek ci run`) and push only your own bookmarks.
 
+### Deploy with the land
+
+- When a change affects a deployed component, include its rollout in the same land request by default. Check the CI plan and the deployment repo's `pins.yaml` for the affected images, charts, binaries and stack consumers. Include the pin names, namespaces and verification plan in the request description.
+- For Flux workloads, add scoped flags such as `--pin-release 'console,console-chart' --reconcile doghouse:console` to `--land`. Use the publish step's version. Reconcile each affected namespace, including for deployment manifest changes that publish nothing. Never use an unfiltered `--pin-release` for a scoped change.
+- For Ansible, include every affected stack, e.g. `--pin-release 'stack/*/host-base'`. Stack and Fleet pins stop at pinning. Only converge hosts when explicitly asked.
+- Preview with `--dry-run`. After submission, follow `cb status <request> --wait` and verify the intended pins actually moved and Flux is healthy. Report approval waits, skipped pins and failures explicitly. If a rollout needs a separate migration or dependency, submit a linked follow-up or explain the blocker. Skip rollout steps for changes with no deployment impact or when the user asks to defer.
+
 ## Sharing endpoints from a remote rex session
 
 - When running in a remote rex session (check `rex whoami`) and the user should open something you started (web UI, API, dev server), you cannot forward it yourself: forwards are made from the user's local client, and the server host is usually not routable from their LAN.
