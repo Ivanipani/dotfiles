@@ -2,11 +2,14 @@ import hashlib
 import os
 import shutil
 import subprocess
+from pathlib import Path
 
 from dot import Action, Dir, Drift, Module, Status, Symlink
 from dot.actions import sha256_file
 
 APP_REX = "/Applications/Rex Beta.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+# Workspace VMs get a prebuilt rex-workspace from their read-only tools layer (edifice workspace layers).
+LAYER_REX_WORKSPACE = Path("/opt/layers/tools/bin/rex-workspace")
 
 
 def rex_bin():
@@ -113,12 +116,13 @@ class CargoInstall(Action):
 
 
 class RexWorkspaceLinux(Module):
-    """rex-workspace on Linux, where `task deploy` never runs: build it from source."""
+    """rex-workspace on Linux, where `task deploy` never runs: build it from source, unless a
+    workspace layer already provides it (those VMs have no cargo)."""
 
     name = "rex-workspace"
 
     def enabled(self, host):
-        return host.linux
+        return host.linux and not LAYER_REX_WORKSPACE.exists()
 
     def plan(self, host):
         yield Dir(host.home / ".local" / "bin")
