@@ -6,6 +6,9 @@ class Tatta(Module):
 
     name = "tatta"
 
+    def enabled(self, host):
+        return bool(host.var("tatta.manage", True))
+
     def plan(self, host):
         config = host.xdg_config / "tatta"
         yield Dir(config)

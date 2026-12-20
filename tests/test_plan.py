@@ -18,6 +18,7 @@ MATRIX = [
     ("macos", "personal"),
     ("macos", "work"),
     ("linux", "personal"),
+    ("linux", "workspace-agent"),
 ]
 
 SNAPSHOTS = Path(__file__).parent / "snapshots"

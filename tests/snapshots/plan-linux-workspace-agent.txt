@@ -1,0 +1,79 @@
+claude	dir	mkdir -p $HOME/.claude
+claude	symlink	ln -s $REPO/configs/agents/AGENTS.md $HOME/.claude/CLAUDE.md
+claude	symlink	ln -s $REPO/configs/agents/hooks $HOME/.claude/hooks
+claude	symlink	ln -s $REPO/configs/agents/skills $HOME/.claude/skills
+claude	symlink	ln -s $REPO/configs/agents/agents $HOME/.claude/agents
+claude	dir	mkdir -p $HOME/.config/ccstatusline
+claude	symlink	ln -s $REPO/configs/agents/ccstatusline/settings.json $HOME/.config/ccstatusline/settings.json
+claude	render	render settings.json.j2 -> $HOME/.claude/settings.json (copy)
+codex	dir	mkdir -p $HOME/.codex
+codex	symlink	ln -s $REPO/configs/agents/AGENTS.md $HOME/.codex/AGENTS.md
+codex	symlink	ln -s $REPO/configs/agents/hooks $HOME/.codex/hooks
+codex	dir	mkdir -p $HOME/.agents
+codex	symlink	ln -s $REPO/configs/agents/skills $HOME/.agents/skills
+codex	render	render codex-hooks.json.j2 -> $HOME/.codex/hooks.json (symlink)
+codex	render	render codex.rules.j2 -> $HOME/.codex/rules/dot.rules (symlink)
+conveyor-belt	dir	mkdir -p $HOME/.config/conveyor-belt
+conveyor-belt	render	render repos.j2 -> $HOME/.config/conveyor-belt/repos (symlink)
+nushell	dir	mkdir -p $HOME/.config/nushell
+nushell	dir	mkdir -p $HOME/.config/nushell/scripts
+nushell	dir	mkdir -p $HOME/.config/nushell/lib
+nushell	dir	mkdir -p $HOME/.config/nushell/plugins
+nushell	dir	mkdir -p $HOME/.config/nushell/autoload
+nushell	render	render config.nu.j2 -> $HOME/.config/nushell/config.nu (symlink)
+nushell	render	render login.nu.j2 -> $HOME/.config/nushell/login.nu (symlink)
+nushell	symlink	ln -s $REPO/configs/nushell/env.nu $HOME/.config/nushell/env.nu
+nvim	symlink	ln -s $REPO/configs/nvim/config $HOME/.config/nvim
+rex-workspace	dir	mkdir -p $HOME/.local/bin
+rex-workspace	build	cargo install $REPO/src/rex-workspace -> $HOME/.local/bin/rex-workspace
+tools	dir	mkdir -p $HOME/.local/bin
+tools	symlink	ln -s $REPO/bin/dot $HOME/.local/bin/dot
+tools	symlink	ln -s $REPO/src/repo-sync/target/release/repo-sync $HOME/.local/bin/repo-sync
+vcs	dir	mkdir -p $HOME/.config/jj
+vcs	dir	mkdir -p $HOME/.config/jjui
+vcs	dir	mkdir -p $HOME/.config/jj/conf.d
+vcs	render	render jj-config.toml.j2 -> $HOME/.config/jj/config.toml (symlink)
+vcs	symlink	ln -s $REPO/configs/vcs/jj/flight.toml $HOME/.config/jj/conf.d/flight.toml
+vcs	symlink	ln -s $REPO/configs/vcs/jj/jjui-config.toml $HOME/.config/jjui/config.toml
+vcs	render	render gitconfig.j2 -> $HOME/.gitconfig (symlink)
+vcs	symlink	ln -s $REPO/configs/vcs/git/gitignore_global $HOME/.gitignore_global
+zellij	dir	mkdir -p $HOME/.config/zellij
+zellij	render	render config.kdl.j2 -> $HOME/.config/zellij/config.kdl (symlink)
+zellij	dir	mkdir -p $HOME/.config/zellij/layouts
+zellij	render	render alfa.kdl.j2 -> $HOME/.config/zellij/layouts/alfa.kdl (copy)
+zellij	render	render brazil.kdl.j2 -> $HOME/.config/zellij/layouts/brazil.kdl (copy)
+zellij	render	render default.kdl.j2 -> $HOME/.config/zellij/layouts/default.kdl (copy)
+zellij	render	render workspace-tab.kdl.j2 -> $HOME/.config/zellij/workspace-tab.kdl (copy)
+zellij	dir	mkdir -p $HOME/.config/zellij/plugins
+zellij	fetch	fetch https://github.com/hiasr/vim-zellij-navigator/releases/download/0.3.0/vim-zellij-navigator.wasm -> $REPO/configs/zellij/plugins/vim-zellij-navigator.wasm
+zellij	symlink	ln -s $REPO/configs/zellij/plugins/vim-zellij-navigator.wasm $HOME/.config/zellij/plugins/vim-zellij-navigator.wasm
+zellij	fetch	fetch https://github.com/dj95/zjstatus/releases/download/v0.25.0/zjstatus.wasm -> $REPO/configs/zellij/plugins/zjstatus.wasm
+zellij	symlink	ln -s $REPO/configs/zellij/plugins/zjstatus.wasm $HOME/.config/zellij/plugins/zjstatus.wasm
+zellij	symlink	ln -s $REPO/src/zellij-sessionizer/target/wasm32-wasip1/release/zellij_sessionizer.wasm $HOME/.config/zellij/plugins/zellij-sessionizer.wasm
+zellij	symlink	ln -s $REPO/src/zellij-workspace/target/wasm32-wasip1/release/zellij_workspace.wasm $HOME/.config/zellij/plugins/zellij-workspace.wasm
+zellij	dir	mkdir -p $HOME/.cache/zellij
+zellij	grant	grant 4 plugins their permissions in $HOME/.cache/zellij/permissions.kdl
+zellij	dir	mkdir -p $HOME/scripts
+zellij	symlink	ln -s $REPO/configs/zellij/scripts/sessionizer-david.zsh $HOME/scripts/sessionizer-david.zsh
+zellij	symlink	ln -s $REPO/configs/zellij/scripts/zjstatus-cache.nu $HOME/scripts/zjstatus-cache.nu
+zellij	symlink	ln -s $REPO/configs/zellij/scripts/zjstatus-jj.nu $HOME/scripts/zjstatus-jj.nu
+zellij	symlink	ln -s $REPO/configs/zellij/scripts/zjstatus-sys.nu $HOME/scripts/zjstatus-sys.nu
+zsh	dir	mkdir -p $HOME/.config/zsh
+zsh	render	render main.zsh.j2 -> $HOME/.zshrc (symlink)
+zsh	render	render 01-env.zsh.j2 -> $HOME/.config/zsh/01-env.zsh (symlink)
+zsh	render	render 07-platform.zsh.j2 -> $HOME/.config/zsh/07-platform.zsh (symlink)
+zsh	symlink	ln -s $REPO/configs/zsh/common/02-aliases.zsh $HOME/.config/zsh/02-aliases.zsh
+zsh	symlink	ln -s $REPO/configs/zsh/common/03-compinit.zsh $HOME/.config/zsh/03-compinit.zsh
+zsh	symlink	ln -s $REPO/configs/zsh/common/03-functions.zsh $HOME/.config/zsh/03-functions.zsh
+zsh	symlink	ln -s $REPO/configs/zsh/common/04-integrations.zsh $HOME/.config/zsh/04-integrations.zsh
+zsh	symlink	ln -s $REPO/configs/zsh/common/05-options.zsh $HOME/.config/zsh/05-options.zsh
+zsh	symlink	ln -s $REPO/configs/zsh/common/06-plugins.zsh $HOME/.config/zsh/06-plugins.zsh
+zsh	symlink	ln -s $REPO/configs/zsh/common/06-prompt-info.zsh $HOME/.config/zsh/06-prompt-info.zsh
+zsh	symlink	ln -s $REPO/configs/zsh/plugins $HOME/.config/zsh/plugins
+zsh	dir	mkdir -p $HOME/.config/zsh/p10k
+zsh	symlink	ln -s $REPO/configs/zsh/p10k.zsh $HOME/.config/zsh/p10k/p10k.zsh
+zsh	dir	mkdir -p $HOME/.config/atuin
+zsh	render	render atuin.toml.j2 -> $HOME/.config/atuin/config.toml (symlink)
+zsh	symlink	ln -s $REPO/configs/zsh/starship.toml $HOME/.config/starship.toml
+zsh	dir	mkdir -p $HOME/scripts
+zsh	symlink	ln -s $REPO/configs/zsh/scripts/retry $HOME/scripts/retry
