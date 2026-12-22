@@ -459,6 +459,27 @@ def test_ccstatusline_settings_are_linked_from_the_repo(host, ctx, modules):
     assert linked.resolve() == host.repo / "configs/agents/ccstatusline/settings.json"
 
 
+def test_claude_statusline_command_runs_the_vendored_ccstatusline(host, ctx, modules):
+    # GIVEN the claude module applied to a host
+    selected = [m for m in modules if m.name == "claude"]
+    reconcile.apply(reconcile.check(reconcile.build(selected, host), ctx), ctx)
+    # WHEN reading the rendered statusline command
+    command = json.loads((host.home / ".claude/settings.json").read_text())["statusLine"]["command"]
+    # THEN it runs the vendored entrypoint, which the apply linked into place
+    assert command == 'node "$HOME/.config/ccstatusline/vendor/dist/ccstatusline.js"'
+    assert (host.home / ".config/ccstatusline/vendor/dist/ccstatusline.js").is_file()
+
+
+def test_claude_hooks_do_not_fetch_ccstatusline_with_bunx(host, ctx, modules):
+    # GIVEN the claude module applied to a host
+    selected = [m for m in modules if m.name == "claude"]
+    reconcile.apply(reconcile.check(reconcile.build(selected, host), ctx), ctx)
+    # WHEN reading the rendered settings
+    rendered = (host.home / ".claude/settings.json").read_text()
+    # THEN nothing in them shells out to bunx
+    assert "bunx" not in rendered
+
+
 def test_ccstatusline_quota_widget_points_at_an_existing_script(repo):
     config = json.loads((repo / "configs/agents/ccstatusline/settings.json").read_text())
     widget = next(w for line in config["lines"] for w in line if w["type"] == "custom-command")

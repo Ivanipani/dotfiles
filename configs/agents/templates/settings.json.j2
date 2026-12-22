@@ -28,7 +28,7 @@
   "agentPushNotifEnabled": true,
   "statusLine": {
     "type": "command",
-    "command": "bunx -y ccstatusline"
+    "command": "node \"$HOME/.config/ccstatusline/vendor/dist/ccstatusline.js\""
   },
   "skipAutoPermissionPrompt": true{% if v.claude.auto_mode %},
   "autoMode": {{ v.claude.auto_mode | json | indent(2) }}{% endif %},

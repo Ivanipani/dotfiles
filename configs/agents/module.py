@@ -26,7 +26,7 @@ def shared_links(module, host, root, instructions):
 
 class Claude(Module):
     name = "claude"
-    requires = ("jj", "jq")
+    requires = ("jj", "jq", "node")
 
     def plan(self, host):
         root = host.home / ".claude"
@@ -38,6 +38,11 @@ class Claude(Module):
         yield Symlink(
             self.path("ccstatusline/settings.json"),
             host.home / ".config/ccstatusline/settings.json",
+        )
+        # Vendored bundle (task vendor-ccstatusline), run with node by the statusline and hooks.
+        yield Symlink(
+            self.path("ccstatusline/vendor"),
+            host.home / ".config/ccstatusline/vendor",
         )
         # Claude rewrites settings; copy mode protects local edits.
         yield Render(

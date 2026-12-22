@@ -4,6 +4,7 @@ vars:
   PLUGINS: zellij-sessionizer zellij-workspace
   CLIS: repo-sync rex-workspace
   TARGET: wasm32-wasip1
+  CCSTATUSLINE_DIR: configs/agents/ccstatusline/vendor
 
 tasks:
   default:
@@ -39,3 +40,13 @@ tasks:
     desc: Reconcile the repos in src/repo-sync/repos.yaml onto this machine
     cmds:
       - cargo run --release --manifest-path src/repo-sync/Cargo.toml -- src/repo-sync/repos.yaml
+
+  vendor-ccstatusline:
+    desc: Replace the vendored ccstatusline with VERSION from npm (task vendor-ccstatusline VERSION=2.2.34)
+    requires:
+      vars: [VERSION]
+    cmds:
+      - rm -rf {{.CCSTATUSLINE_DIR}} && mkdir -p {{.CCSTATUSLINE_DIR}}
+      - >-
+        curl -fsSL https://registry.npmjs.org/ccstatusline/-/ccstatusline-{{.VERSION}}.tgz
+        | tar -xz --strip-components=1 -C {{.CCSTATUSLINE_DIR}} package/dist package/package.json package/LICENSE
