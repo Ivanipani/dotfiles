@@ -59,19 +59,23 @@ for key, action in pairs({
 }) do rex.bind(key, action) end
 -- nvim owns ctrl+h/j/k/l (window moves, and it hands focus back to Rex at its
 -- edge), so they are written through to it; any other program gets pane focus.
+-- Actions run on this machine, but rex.call and rex.block.call go to the server
+-- that owns the focused session, so both work in a session on a remote host.
+-- (The local `rex` CLI would not: it only knows this machine's sessions.)
+local TERMINAL = "com.superlogical.terminal"
 local function foreground_is_nvim(ids)
-  local p = rex.call("com.superlogical.terminal.process", ids)
+  local p = rex.block.call(TERMINAL, "process", ids)
   return p and p.foreground and p.foreground.name == "nvim"
 end
 for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
-  local byte = ({ h = "\\u0008", j = "\\u000a", k = "\\u000b", l = "\\u000c" })[key]
+  local byte = ({ h = "\8", j = "\10", k = "\11", l = "\12" })[key]
   local name = act("focus_" .. dir, "Focus " .. dir, function(ctx)
     local ids = { block_id = ctx.block_id, session_id = ctx.session_id }
     if foreground_is_nvim(ids) then
-      -- rex.call cannot pass `data` to write, so go through the CLI.
-      rex.exec({ "sh", "-c",
-        'PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH" rex block call -s "$1" -b "$2" write "$3"',
-        "sh", ctx.session_id, ctx.block_id, '{"data":"' .. byte .. '"}' })
+      -- rex.call cannot pass `data` to write; rex.block.call can.
+      local _, err = rex.block.call(TERMINAL, "write",
+        { block_id = ids.block_id, session_id = ids.session_id, data = byte })
+      if err ~= nil then error("write: " .. tostring(err), 0) end
     else
       rex.client.queue("pane.focus", { direction = dir })
     end
@@ -147,7 +151,6 @@ rex.bind("scroll/shift+n", step("scroll_find_previous", "Prev match", "client.fi
 -- m hide, c center, z maximize, tab cycle, l back. Moving and resizing a float
 -- is done in the move and resize modes, which act on the focused float.
 
-local TERMINAL = "com.superlogical.terminal"
 local STEP = 0.05
 local MIN = 0.15
 
@@ -332,21 +335,33 @@ local function tab_layout(command)
   } }
 end
 
-local function session_list()
-  local result, err = rex.call("session.list", {})
-  if err ~= nil then error("session.list: " .. tostring(err), 0) end
-  return result.sessions
+-- The hub lives on this machine's server, but rex.call goes to the server that
+-- owns the focused session. From a session on a remote host (ctx.server is set)
+-- the local server is reached through the CLI instead.
+local function cli_call(method, args)
+  local argv = { "sh", "-c",
+    'PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH" exec rex api call "$@"', "sh", method }
+  if next(args) then argv[#argv + 1] = rex.json.encode(args) end
+  local r, err = rex.exec(argv)
+  if r == nil then return nil, err end
+  if not r.ok then return nil, r.stderr end
+  return rex.json.decode(r.stdout)
 end
 
-local function hub_call(session_id, method, args)
-  args.session_id = session_id
-  local result, err = rex.call(method, args)
-  if err ~= nil then error(method .. ": " .. tostring(err), 0) end
-  return result
+-- A caller of the local server's API: api(method, args, session_id).
+local function hub_api(ctx)
+  local send = ctx.server and cli_call or rex.call
+  return function(method, args, session_id)
+    args = args or {}
+    args.session_id = session_id
+    local result, err = send(method, args)
+    if err ~= nil then error(method .. ": " .. tostring(err), 0) end
+    return result
+  end
 end
 
-local function hub_id()
-  for _, s in ipairs(session_list()) do
+local function hub_id(api)
+  for _, s in ipairs(api("session.list").sessions) do
     if s.label == HUB then return s.session_id end
   end
 end
@@ -358,38 +373,34 @@ local function find_window(view, label)
 end
 
 -- The hub session id and `tab`'s window id, creating either on first use.
-local function ensure_tab(tab)
-  local id = hub_id()
+local function ensure_tab(api, tab)
+  local id = hub_id(api)
   if not id then
-    local created, err = rex.call("session.create", {
+    id = api("session.create", {
       label = HUB,
       initial_windows = { { window_label = tab, layout = tab_layout(TABS[tab]) } },
-    })
-    if err ~= nil then error("session.create: " .. tostring(err), 0) end
-    id = created.session_id
-  elseif not find_window(hub_call(id, "session.view", {}), tab) then
-    hub_call(id, "session.new_window", { window_label = tab, layout = tab_layout(TABS[tab]), focus = false })
+    }).session_id
+  elseif not find_window(api("session.view", {}, id), tab) then
+    api("session.new_window", { window_label = tab, layout = tab_layout(TABS[tab]), focus = false }, id)
   end
-  return id, find_window(hub_call(id, "session.view", {}), tab).window_id
+  return id, find_window(api("session.view", {}, id), tab).window_id
 end
 
 -- Go to the tab. The app picks the window itself, so it must be named in session.select.
-local function show_tab(tab)
-  local id, window_id = ensure_tab(tab)
+local function show_tab(api, tab)
+  local id, window_id = ensure_tab(api, tab)
   rex.client.queue("session.select", { session_id = id, window_id = window_id })
 end
 
-local function active_tab(session_id)
-  local view = hub_call(session_id, "session.view", {})
+local function active_tab(api, session_id)
+  local view = api("session.view", {}, session_id)
   for _, win in ipairs(view.windows) do
     if win.window_id == view.active_window_id then return win.label end
   end
 end
 
-local function in_hub(ctx)
-  for _, s in ipairs(session_list()) do
-    if s.session_id == ctx.session_id then return s.label == HUB end
-  end
+local function in_hub(ctx, api)
+  return not ctx.server and hub_id(api) == ctx.session_id
 end
 
 local function leave_hub()
@@ -402,13 +413,14 @@ end
 
 -- In the hub: on this tab, go back; on another tab, switch to it. Elsewhere: go to the tab.
 local function toggle_hub(ctx, tab)
-  if not in_hub(ctx) then
+  local api = hub_api(ctx)
+  if not in_hub(ctx, api) then
     came_from = ctx.session_id
-    show_tab(tab)
-  elseif active_tab(ctx.session_id) == tab then
+    show_tab(api, tab)
+  elseif active_tab(api, ctx.session_id) == tab then
     leave_hub()
   else
-    show_tab(tab)
+    show_tab(api, tab)
   end
 end
 
