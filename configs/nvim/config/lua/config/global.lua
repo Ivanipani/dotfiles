@@ -34,6 +34,28 @@ vim.opt.termguicolors = true
 vim.opt.hlsearch = false
 vim.opt.incsearch = true
 
+-- Headless hosts (remote rex sessions) have no clipboard tool, and nvim skips
+-- its OSC 52 fallback once 'clipboard' is set, so opt in explicitly. Rex does
+-- not answer OSC 52 reads, so paste returns the last copy made here.
+local function has_env(name) return (vim.env[name] or "") ~= "" end
+if vim.fn.has("mac") == 0 and not (has_env("DISPLAY") or has_env("WAYLAND_DISPLAY")) then
+    local osc52 = require("vim.ui.clipboard.osc52")
+    local last = {{}, "v"}
+    local function copy(reg)
+        local send = osc52.copy(reg)
+        return function(lines, regtype)
+            last = {lines, regtype}
+            send(lines)
+        end
+    end
+    local function paste() return last end
+    vim.g.clipboard = {
+        name = "OSC 52 (copy only)",
+        copy = {["+"] = copy("+"), ["*"] = copy("*")},
+        paste = {["+"] = paste, ["*"] = paste}
+    }
+end
+
 vim.schedule(function() vim.opt.clipboard = 'unnamedplus' end)
 
 vim.api.nvim_create_autocmd('TextYankPost', {
