@@ -60,8 +60,9 @@ for key, action in pairs({
 -- nvim owns ctrl+h/j/k/l (window moves, and it hands focus back to Rex at its
 -- edge), so they are written through to it; any other program gets pane focus.
 -- Actions run on this machine, but rex.call and rex.block.call go to the server
--- that owns the focused session, so both work in a session on a remote host.
--- (The local `rex` CLI would not: it only knows this machine's sessions.)
+-- that owns the focused session (ctx.server names it when it is a remote host),
+-- so they work there too. The local `rex` CLI would not, nor does a queued
+-- session.select: both only know this machine's sessions.
 local TERMINAL = "com.superlogical.terminal"
 local function foreground_is_nvim(ids)
   local p = rex.block.call(TERMINAL, "process", ids)
@@ -310,15 +311,18 @@ for key, action in pairs({
   rex.bind(key, action)
 end
 
--- Manager TUIs (rex-workspace): one shared "rex-manager" session hosts them for the
--- whole app, one tab each: "workspaces" (ctrl+a w), "processes" (ctrl+a u) and "cb" (ctrl+a c). The
--- key jumps there from any session; the same key (or q in the TUI) returns to where
--- you were. The session and tabs are created on first use.
+-- Manager TUIs (rex-workspace): each Rex server has one "rex-manager" session that
+-- hosts them, one tab each: "workspaces" (ctrl+a w), "processes" (ctrl+a u) and "cb"
+-- (ctrl+a c). The key jumps to the hub of the server that owns the focused session,
+-- so from a session on a remote host it opens that host's hub. The same key (or q in
+-- the TUI) returns to where you were. The session and tabs are created on first use.
 section = "Command"
 local HUB = "rex-manager"
 local TOGGLE = "workspace_toggle"
 local TOGGLE_PLAIN = "workspace_toggle_plain" -- named in src/rex-workspace/src/rex.rs
-local came_from -- session to return to; lost on config reload, then we fall back to "previous"
+-- Session to return to, per server ("" is this machine's); lost on config reload,
+-- then we fall back to "previous".
+local came_from = {}
 
 -- One tab per manager TUI. Each pane restarts its TUI if it dies.
 local TABS = {
@@ -327,40 +331,26 @@ local TABS = {
   cb = "cb",
 }
 
+-- No cwd: the hub may be on another machine, and a terminal starts in its home.
 local function tab_layout(command)
   return { block = {
     flavor = TERMINAL .. ".shell",
     label = command,
-    options = { cwd = os.getenv("HOME"), command = { "zsh", "-lic", "while true; do " .. command .. "; sleep 1; done" } },
+    options = { command = { "zsh", "-lic", "while true; do " .. command .. "; sleep 1; done" } },
   } }
 end
 
--- The hub lives on this machine's server, but rex.call goes to the server that
--- owns the focused session. From a session on a remote host (ctx.server is set)
--- the local server is reached through the CLI instead.
-local function cli_call(method, args)
-  local argv = { "sh", "-c",
-    'PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH" exec rex api call "$@"', "sh", method }
-  if next(args) then argv[#argv + 1] = rex.json.encode(args) end
-  local r, err = rex.exec(argv)
-  if r == nil then return nil, err end
-  if not r.ok then return nil, r.stderr end
-  return rex.json.decode(r.stdout)
+-- rex.call goes to the server that owns the focused session, which is the one
+-- whose hub we want.
+local function api(method, args, session_id)
+  args = args or {}
+  args.session_id = session_id
+  local result, err = rex.call(method, args)
+  if err ~= nil then error(method .. ": " .. tostring(err), 0) end
+  return result
 end
 
--- A caller of the local server's API: api(method, args, session_id).
-local function hub_api(ctx)
-  local send = ctx.server and cli_call or rex.call
-  return function(method, args, session_id)
-    args = args or {}
-    args.session_id = session_id
-    local result, err = send(method, args)
-    if err ~= nil then error(method .. ": " .. tostring(err), 0) end
-    return result
-  end
-end
-
-local function hub_id(api)
+local function hub_id()
   for _, s in ipairs(api("session.list").sessions) do
     if s.label == HUB then return s.session_id end
   end
@@ -373,39 +363,60 @@ local function find_window(view, label)
 end
 
 -- The hub session id and `tab`'s window id, creating either on first use.
-local function ensure_tab(api, tab)
-  local id = hub_id(api)
+local function ensure_tab(tab)
+  local window = { window_label = tab, layout = tab_layout(TABS[tab]) }
+  local id = hub_id()
   if not id then
-    id = api("session.create", {
-      label = HUB,
-      initial_windows = { { window_label = tab, layout = tab_layout(TABS[tab]) } },
-    }).session_id
-  elseif not find_window(api("session.view", {}, id), tab) then
-    api("session.new_window", { window_label = tab, layout = tab_layout(TABS[tab]), focus = false }, id)
+    local created = api("session.create", { label = HUB, initial_windows = { window } })
+    return created.session_id, created.initial_windows[1].window_id
   end
-  return id, find_window(api("session.view", {}, id), tab).window_id
+  local win = find_window(api("session.view", {}, id), tab)
+  if win then return id, win.window_id end
+  window.focus = false
+  return id, api("session.new_window", window, id).window_id
+end
+
+-- This app's client on the server that owns the focused session.
+local function owner_client(ctx)
+  for _, c in ipairs(api("client.list").clients) do
+    if c.info and c.info.kind == "app" then
+      for _, id in ipairs(c.session_ids or {}) do
+        if id == ctx.session_id then return c.client_id end
+      end
+    end
+  end
+  error("no app is attached to this session on " .. ctx.server, 0)
+end
+
+-- Go to a session of the focused session's server. The app looks a queued
+-- session.select up on this machine's server only ("session not found"), so for
+-- a remote host it is asked through that host's server instead.
+local function select_session(ctx, args)
+  if not ctx.server then
+    rex.client.queue("session.select", args)
+  else
+    api("client.perform", { client_id = owner_client(ctx), action = "session.select",
+                            args = args, timeout_ms = 5000 })
+  end
 end
 
 -- Go to the tab. The app picks the window itself, so it must be named in session.select.
-local function show_tab(api, tab)
-  local id, window_id = ensure_tab(api, tab)
-  rex.client.queue("session.select", { session_id = id, window_id = window_id })
+local function show_tab(ctx, tab)
+  local id, window_id = ensure_tab(tab)
+  select_session(ctx, { session_id = id, window_id = window_id })
 end
 
-local function active_tab(api, session_id)
+local function active_tab(session_id)
   local view = api("session.view", {}, session_id)
   for _, win in ipairs(view.windows) do
     if win.window_id == view.active_window_id then return win.label end
   end
 end
 
-local function in_hub(ctx, api)
-  return not ctx.server and hub_id(api) == ctx.session_id
-end
-
-local function leave_hub()
-  if came_from then
-    rex.client.queue("session.select", { session_id = came_from })
+local function leave_hub(ctx)
+  local back = came_from[ctx.server or ""]
+  if back then
+    select_session(ctx, { session_id = back })
   else
     rex.client.queue("session.previous")
   end
@@ -413,14 +424,13 @@ end
 
 -- In the hub: on this tab, go back; on another tab, switch to it. Elsewhere: go to the tab.
 local function toggle_hub(ctx, tab)
-  local api = hub_api(ctx)
-  if not in_hub(ctx, api) then
-    came_from = ctx.session_id
-    show_tab(api, tab)
-  elseif active_tab(api, ctx.session_id) == tab then
-    leave_hub()
+  if hub_id() ~= ctx.session_id then
+    came_from[ctx.server or ""] = ctx.session_id
+    show_tab(ctx, tab)
+  elseif active_tab(ctx.session_id) == tab then
+    leave_hub(ctx)
   else
-    show_tab(api, tab)
+    show_tab(ctx, tab)
   end
 end
 
