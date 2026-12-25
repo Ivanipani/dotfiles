@@ -20,7 +20,11 @@ start='(^|[;&|(`]|\$\()[[:space:]]*(sudo[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^
 tools='(\./)?pants|cargo|rustc|pytest|tox|pip3?|uv|poetry|go|npm|npx|pnpm|yarn|bun|make|ruff|mypy|black|tilt'
 python_m='python3?[[:space:]]+-m[[:space:]]+(pytest|pip|build|mypy|ruff|black)'
 docker='docker[[:space:]]+(build|buildx|compose[[:space:]]+build)'
+# A reek invocation's own arguments run in the sandbox, quoted scripts included
+# (`reek exec sh -c 'cargo test && cargo doc'`), so they are not scanned.
+reek_args="reek([[:space:]]+([^;&|\`\$()'\"]|'[^']*'|\"[^\"]*\")*)?"
 tool=$(printf '%s' "$cmd" |
+  sed -E "s#$start$reek_args#\\1reek#g" |
   grep -Eo -m1 "$start(($tools)|$python_m|$docker)([[:space:]]|\$)" |
   head -n1 | sed -E "s/$start//; s/[[:space:]]+\$//" || true)
 [ -n "$tool" ] || exit 0
