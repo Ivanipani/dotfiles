@@ -7,9 +7,12 @@ set -eu
 input=$(cat)
 cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
 
-# A submit only where a command can start: line start, or after a separator.
+# A submit only where a command can start (line start, or after a separator), and only as cb's
+# own subcommand: after nothing but global options. `cb plan submit` and a "submit" among another
+# subcommand's arguments create no Request.
+globals='((--context|--namespace|--console|-n)[[:space:]]+[^[:space:];&|]+|-[^[:space:];&|]*)[[:space:]]+'
 submit=$(printf '%s' "$cmd" |
-  grep -Eo '(^|[;&|(`]|\$\()[[:space:]]*cb[[:space:]]([^;&|]*[[:space:]])?submit([[:space:]][^;&|]*)?' || true)
+  grep -Eo '(^|[;&|(`]|\$\()[[:space:]]*cb[[:space:]]+('"$globals"')*submit([[:space:]][^;&|]*)?' || true)
 [ -n "$submit" ] || exit 0
 
 has() { printf '%s' "$submit" | grep -Eq -e "[[:space:]]$1([=[:space:]]|\$)"; }

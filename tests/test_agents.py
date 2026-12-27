@@ -684,7 +684,35 @@ def test_cb_submit_guard_allows_dry_run_and_file_submits(repo, command):
     assert _run_cb_submit_guard(repo, command) == ""
 
 
-@pytest.mark.parametrize("command", ["cb status req-1 --wait", "echo cb submit"])
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cb status req-1 --wait",
+        "echo cb submit",
+        "cb plan submit 12",
+        "cb plan submit 12 -r @",
+        "cb --context doghouse plan submit 12",
+        "cb --json plan submit 12",
+        "cb work comment 57 -m 'ready to submit'",
+        "cb show submit",
+    ],
+)
 def test_cb_submit_guard_ignores_commands_that_do_not_submit(repo, command):
     # GIVEN a command that is not a submit WHEN the hook sees it THEN it passes
     assert _run_cb_submit_guard(repo, command) == ""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cb --context doghouse submit --land",
+        "cb -n belt submit --land",
+        "cb --namespace=belt submit --land",
+        "cb --json submit --land",
+        "jj st && cb submit --land",
+    ],
+)
+def test_cb_submit_guard_denies_an_undescribed_submit_after_global_options(repo, command):
+    # GIVEN an undescribed submit behind global options WHEN an agent runs it THEN it is denied
+    out = json.loads(_run_cb_submit_guard(repo, command))["hookSpecificOutput"]
+    assert out["permissionDecision"] == "deny"
