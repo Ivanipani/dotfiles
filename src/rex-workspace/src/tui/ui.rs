@@ -19,7 +19,7 @@ const MIN_HEIGHT: u16 = 12;
 const NEW_SET: &[&str] = &["Name", "Repositories"];
 
 fn theme() -> Theme {
-    Theme::default()
+    Theme::current()
 }
 
 fn header(titles: &[&'static str]) -> Row<'static> {

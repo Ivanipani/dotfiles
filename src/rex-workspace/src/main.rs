@@ -35,7 +35,7 @@ use tui::{Action, Launch};
 #[command(
     name = "rex-workspace",
     version,
-    styles = claw::cli::STYLES,
+    styles = claw::cli::styles(),
     after_long_help = "\
 Manager keys (none collide with Rex's ctrl+a, ctrl+h/j/k/l or alt+ chords):
   j/k ↑/↓  move          Enter/o  open        n  new set       a  add repos

@@ -324,7 +324,7 @@ fn event_loop(
 // --- rendering --------------------------------------------------------------
 
 fn theme() -> Theme {
-    Theme::default()
+    Theme::current()
 }
 
 fn mem_style(kb: u64) -> Style {
